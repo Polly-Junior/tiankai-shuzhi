@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天开数智 | 分布式云服务商 · 释放全域无穹算力</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bg:      { DEFAULT: '#05070e', alt: '#080b16', card: '#0c0f1c' },
+                        accent:  { DEFAULT: '#3b8cff', light: '#5da8ff', dark: '#2d70e0', cyan: '#7dd8ff' },
+                    },
+                    fontFamily: {
+                        sans: ['"PingFang SC"','"Microsoft YaHei"','system-ui','sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg:       #05070e;
+            --bg-alt:   #080b16;
+            --bg-card:  #0c0f1c;
+            --accent:   #3b8cff;
+            --accent-lt:#5da8ff;
+            --cyan:     #7dd8ff;
+            --text-pri: #ececf0;
+            --text-sec: #9098a8;
+            --text-mut: #5a6070;
+        }
+        html { scroll-behavior: smooth; }
+        body { background: #05070e; color: #ececf0; -webkit-font-smoothing: antialiased; }
+
+        /* ---- Canvas bg — full page ---- */
+        #heroCanvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+
+        /* ---- Glass card ---- */
+        .glass {
+            background: rgba(12,15,28,.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,.06);
+            border-radius: 16px;
+            transition: all .4s cubic-bezier(.16,1,.3,1);
+        }
+        .glass:hover {
+            border-color: rgba(59,140,255,.2);
+            transform: translateY(-3px);
+            box-shadow: 0 16px 48px rgba(0,0,0,.5), 0 0 0 1px rgba(59,140,255,.06);
+        }
+
+        .glass-card {
+            background: rgba(12,15,28,.45);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,.05);
+            border-radius: 14px;
+            transition: all .4s cubic-bezier(.16,1,.3,1);
+        }
+        .glass-card:hover {
+            border-color: rgba(59,140,255,.18);
+            transform: translateY(-2px);
+        }
+
+        /* ---- Section reveal ---- */
+        .reveal {
+            opacity: 0; transform: translateY(30px);
+            transition: opacity .8s ease, transform .8s ease;
+        }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* ---- Accent elements ---- */
+        .accent-line {
+            width: 48px; height: 2px; border-radius: 1px;
+            background: linear-gradient(90deg, #3b8cff, rgba(59,140,255,.2));
+        }
+
+        .accent-line-cyan {
+            width: 48px; height: 2px; border-radius: 1px;
+            background: linear-gradient(90deg, #7dd8ff, rgba(125,216,255,.2));
+        }
+
+        .stat-num {
+            font-size: 36px; font-weight: 800; letter-spacing: -.02em;
+            background: linear-gradient(180deg, #fff 0%, #b0b8d0 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* ---- Animated ring ---- */
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+        .orbit-ring {
+            position: absolute; border-radius: 50%;
+            border: 1px solid rgba(59,140,255,.06);
+            animation: rotate 20s linear infinite;
+            pointer-events: none;
+        }
+
+        /* ---- Float ---- */
+        @keyframes float {
+            0%,100% { transform: translateY(0); }
+            50%     { transform: translateY(-12px); }
+        }
+        .float-slow { animation: float 8s ease-in-out infinite; }
+
+        /* ---- Pulse dot ---- */
+        @keyframes softPulse {
+            0%,100% { box-shadow: 0 0 0 0 rgba(125,216,255,.3); }
+            50%     { box-shadow: 0 0 0 12px rgba(125,216,255,0); }
+        }
+        .pulse-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #7dd8ff;
+            animation: softPulse 3s ease-in-out infinite;
+        }
+
+        /* ---- Scrollbar ---- */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #05070e; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.06); border-radius: 2px; }
+
+        .sec-label {
+            font-size: 11px; letter-spacing: .2em;
+            color: #7dd8ff; text-transform: uppercase; font-weight: 500;
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+
+<!-- ====== Canvas Particle Background ====== -->
+<canvas id="heroCanvas"></canvas>
+
+<!-- ====== Navbar ====== -->
+<nav id="navbar" class="fixed w-full top-0 z-50 transition-all duration-500 h-[68px] flex items-center" style="background: rgba(6,7,12,.8); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,.04);">
+    <div class="max-w-7xl mx-auto px-6 w-full flex justify-between items-center">
+        <a href="#" class="flex items-center gap-3">
+            <!-- Logo: distributed node icon -->
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="16" cy="16" r="3.5" fill="white"/>
+                <circle cx="16" cy="6" r="2" fill="rgba(255,255,255,.7)"/>
+                <circle cx="16" cy="26" r="2" fill="rgba(255,255,255,.5)"/>
+                <circle cx="6" cy="10" r="2" fill="rgba(255,255,255,.5)"/>
+                <circle cx="26" cy="10" r="2" fill="rgba(255,255,255,.5)"/>
+                <circle cx="6" cy="22" r="2" fill="rgba(255,255,255,.4)"/>
+                <circle cx="26" cy="22" r="2" fill="rgba(255,255,255,.4)"/>
+                <line x1="15" y1="12.8" x2="7" y2="10.5" stroke="rgba(255,255,255,.25)" stroke-width="0.6"/>
+                <line x1="17" y1="12.8" x2="25" y2="10.5" stroke="rgba(255,255,255,.25)" stroke-width="0.6"/>
+                <line x1="14" y1="19" x2="7" y2="21" stroke="rgba(255,255,255,.2)" stroke-width="0.6"/>
+                <line x1="18" y1="19" x2="25" y2="21" stroke="rgba(255,255,255,.2)" stroke-width="0.6"/>
+                <line x1="9" y1="12" x2="7.5" y2="20.5" stroke="rgba(255,255,255,.15)" stroke-width="0.6"/>
+                <line x1="23" y1="12" x2="24.5" y2="20.5" stroke="rgba(255,255,255,.15)" stroke-width="0.6"/>
+            </svg>
+            <div class="leading-tight">
+                <div class="text-white font-bold text-lg tracking-wide">天开数智</div>
+                <div class="text-[10px] text-gray-500 tracking-wide">分布式云服务商</div>
+            </div>
+        </a>
+        <div class="hidden lg:flex items-center gap-12">
+            <a href="#services" class="text-[15px] font-medium text-gray-300 hover:text-white transition-colors duration-300">算力服务</a>
+            <a href="#tech" class="text-[15px] font-medium text-gray-300 hover:text-white transition-colors duration-300">技术能力</a>
+            <a href="#products" class="text-[15px] font-medium text-gray-300 hover:text-white transition-colors duration-300">解决方案</a>
+            <a href="#about" class="text-[15px] font-medium text-gray-300 hover:text-white transition-colors duration-300">关于我们</a>
+        </div>
+        <div class="hidden lg:flex items-center gap-5">
+            <a href="login.html" class="text-[15px] font-medium text-gray-300 hover:text-white transition-colors duration-300">登录</a>
+            <a href="login.html#register" class="text-[15px] text-white px-6 py-2.5 rounded-lg font-semibold transition-all duration-300" style="background: linear-gradient(135deg, #3b8cff, #2d70e0);">注册</a>
+        </div>
+        <button id="menuBtn" class="lg:hidden text-gray-400 text-xl"><i class="fa fa-bars"></i></button>
+    </div>
+    <div id="mobileMenu" class="lg:hidden hidden absolute top-[68px] w-full" style="background: rgba(6,7,12,.95); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,.05);">
+        <div class="px-6 py-5 flex flex-col gap-4">
+            <a href="#services" class="text-sm font-medium text-gray-300">算力服务</a>
+            <a href="#tech" class="text-sm font-medium text-gray-300">技术能力</a>
+            <a href="#products" class="text-sm font-medium text-gray-300">解决方案</a>
+            <a href="#about" class="text-sm font-medium text-gray-300">关于我们</a>
+            <hr class="border-white/5">
+            <a href="login.html" class="text-sm font-medium text-gray-300">登录</a>
+            <a href="login.html#register" class="text-sm font-medium text-white">注册</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ====== Hero ====== -->
+<section class="relative min-h-screen flex items-center">
+    <!-- Decorative rings -->
+    <div class="orbit-ring" style="top:15%; left:-8%; width:400px; height:400px; animation-duration:25s;"></div>
+    <div class="orbit-ring" style="bottom:10%; right:-5%; width:300px; height:300px; animation-duration:18s; animation-direction:reverse;"></div>
+    <div class="orbit-ring" style="top:40%; right:20%; width:180px; height:180px; animation-duration:14s; border-color:rgba(125,216,255,.05);"></div>
+
+    <!-- Subtle glow spots -->
+    <div class="absolute top-1/4 left-1/3 w-96 h-96 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(30,80,180,.05) 0%, transparent 70%); filter: blur(60px);"></div>
+    <div class="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(60,120,200,.04) 0%, transparent 70%); filter: blur(50px);"></div>
+
+    <div class="relative z-10 max-w-5xl mx-auto px-6 py-24 text-center">
+        <div class="flex items-center justify-center gap-3 mb-8">
+            <span class="pulse-dot"></span>
+            <span class="text-sm tracking-[.2em] text-gray-400">TIANKAI SHUZHI</span>
+        </div>
+
+        <h1 class="text-5xl md:text-7xl lg:text-8xl font-extrabold tracking-tight text-white mb-8 leading-none">
+            释放全域<br class="md:hidden"><span style="color: #7dd8ff;">无穹算力</span>
+        </h1>
+
+        <p class="text-base md:text-lg text-gray-400 max-w-xl mx-auto mb-14 leading-relaxed">
+            构建全国分布式异构算力网络，为大模型训练推理、科学计算、政企数字化提供安全、高效、可扩展的算力基础设施。
+        </p>
+
+        <!-- Key metrics -->
+        <div class="flex justify-center gap-12 md:gap-20 mb-14">
+            <div>
+                <div class="text-3xl font-bold text-white">30<span class="text-lg text-gray-500">+</span></div>
+                <div class="text-xs text-gray-500 mt-1">覆盖省份</div>
+            </div>
+            <div>
+                <div class="text-3xl font-bold text-white">1000P<span class="text-lg text-gray-500">+</span></div>
+                <div class="text-xs text-gray-500 mt-1">智算算力</div>
+            </div>
+            <div>
+                <div class="text-3xl font-bold text-white">350<span class="text-lg text-gray-500">+</span></div>
+                <div class="text-xs text-gray-500 mt-1">边缘节点</div>
+            </div>
+        </div>
+
+        <div class="flex justify-center gap-4 flex-wrap">
+            <a href="#" class="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-medium text-white transition-all duration-300" style="background: linear-gradient(135deg, #3b8cff, #2d70e0); box-shadow: 0 4px 24px rgba(59,140,255,.25);">
+                立即体验算力平台
+                <i class="fa fa-arrow-right text-xs"></i>
+            </a>
+            <a href="#tech" class="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-medium text-gray-300 border transition-all duration-300" style="border-color: rgba(255,255,255,.1); background: rgba(255,255,255,.02);">
+                了解核心技术
+            </a>
+        </div>
+
+        <div class="mt-24 animate-bounce">
+            <span class="text-[10px] text-gray-600 tracking-[.3em]">SCROLL</span>
+        </div>
+    </div>
+</section>
+
+<!-- ====== About ====== -->
+<section id="about" class="relative py-32 px-6" style="background: #080b16;">
+    <div class="max-w-3xl mx-auto text-center reveal">
+        <div class="sec-label mb-6">About</div>
+        <h2 class="text-3xl md:text-4xl font-bold text-white mb-8 tracking-tight">企业简介</h2>
+        <div class="accent-line mx-auto mb-8"></div>
+        <p class="text-gray-400 leading-relaxed text-base">
+            天开数智成立于 2024 年 7 月，由天津大学知名教授联合创办，专注高性能计算、人工智能算力服务及云计算全场景解决方案。公司自建高性能数据中心，搭载新一代 GPU/TPU 集群，支撑千亿级参数大模型训练与推理。布局公有云、混合云、私有化部署三大形态，提供弹性算力租赁、模型优化、一站式 AI 开发平台全链路服务，赋能科研机构、政企、开发者实现 AI 价值落地。
+        </p>
+    </div>
+</section>
+
+<!-- ====== Core Business ====== -->
+<section id="services" class="relative py-32 px-6" style="background: #05070e;">
+    <div class="max-w-6xl mx-auto">
+        <div class="text-center mb-16 reveal">
+            <div class="sec-label mb-6">Business</div>
+            <h2 class="text-3xl md:text-4xl font-bold text-white mb-4 tracking-tight">核心业务体系</h2>
+            <div class="accent-line mx-auto"></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="glass-card p-8 reveal" style="transition-delay: 0s;">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-6 text-base" style="background: rgba(59,140,255,.1); color: #5da8ff;">
+                    <i class="fa fa-cloud"></i>
+                </div>
+                <h3 class="text-white font-semibold text-lg mb-4">云基础设施服务</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">覆盖全品类 CPU、GPU、存储、服务器硬件生态，提供组网上云、混合云、私有化部署服务。服务金融、运营商、能源、军工等行业，为大型机构提供稳定可靠的底层算力底座。</p>
+            </div>
+            <div class="glass-card p-8 reveal" style="transition-delay: .1s;">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-6 text-base" style="background: rgba(59,140,255,.1); color: #5da8ff;">
+                    <i class="fa fa-cogs"></i>
+                </div>
+                <h3 class="text-white font-semibold text-lg mb-4">Agentic 智能软件与 API 服务</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">面向智能体时代自研 Agentic 软件架构，标准化开放 API 能力。深度联动运营商生态，打通行业数据、财务数据，支撑企业智能体定制、业务流程智能化升级。</p>
+            </div>
+            <div class="glass-card p-8 reveal" style="transition-delay: .2s;">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-6 text-base" style="background: rgba(59,140,255,.1); color: #5da8ff;">
+                    <i class="fa fa-sitemap"></i>
+                </div>
+                <h3 class="text-white font-semibold text-lg mb-4">算力集群组网搭建与全域运营</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">专注异构算力集群规划、组网部署、运维托管全流程。深度携手无问芯穹等行业生态伙伴，承接大型智算中心、行业专属集群建设运营，实现算力资源集约化调度与高效利用。</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ====== Network Architecture ====== -->
+<section id="tech" class="relative py-32 px-6" style="background: #080b16;">
+    <div class="max-w-5xl mx-auto">
+        <div class="text-center mb-16 reveal">
+            <div class="sec-label mb-6">Architecture</div>
+            <h2 class="text-3xl md:text-4xl font-bold text-white mb-4 tracking-tight">分布式算力网络架构</h2>
+            <div class="accent-line mx-auto"></div>
+        </div>
+
+        <div class="glass p-10 md:p-14 reveal">
+            <!-- Node circles -->
+            <div class="flex justify-center items-center gap-8 md:gap-14 flex-wrap mb-12">
+                <div class="float-slow text-center" style="animation-delay: 0s;">
+                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-sm font-bold text-white mx-auto" style="background: linear-gradient(135deg, #3b8cff, #2d70e0); box-shadow: 0 8px 32px rgba(59,140,255,.15);">云</div>
+                    <p class="text-xs text-gray-500 mt-3">云侧算力</p>
+                </div>
+                <div class="float-slow text-center" style="animation-delay: .6s;">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold mx-auto border" style="border-color: rgba(59,140,255,.3); color: #5da8ff;">边</div>
+                    <p class="text-xs text-gray-500 mt-3">边缘节点</p>
+                </div>
+                <div class="float-slow text-center" style="animation-delay: 1.2s;">
+                    <div class="w-16 h-16 rounded-2xl flex items-center justify-center font-bold text-white mx-auto" style="background: linear-gradient(135deg, #2d70e0, #3b8cff); box-shadow: 0 8px 32px rgba(59,140,255,.2);">核</div>
+                    <p class="text-xs text-gray-500 mt-3">核心智算中心</p>
+                </div>
+                <div class="float-slow text-center" style="animation-delay: .6s;">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold mx-auto border" style="border-color: rgba(59,140,255,.3); color: #5da8ff;">端</div>
+                    <p class="text-xs text-gray-500 mt-3">终端算力</p>
+                </div>
+                <div class="float-slow text-center" style="animation-delay: 0s;">
+                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-sm font-bold text-white mx-auto" style="background: linear-gradient(135deg, #3b8cff, #2d70e0); box-shadow: 0 8px 32px rgba(59,140,255,.15);">网</div>
+                    <p class="text-xs text-gray-500 mt-3">SDN 互联</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-gray-400 leading-relaxed max-w-3xl mx-auto text-center mb-10">
+                汇聚云侧、边缘侧、终端侧全域算力资源，构建混合异构分布式算力网络。全国布局 <span class="text-white font-semibold">10+ 核心智算中心</span>、<span class="text-white font-semibold">350+ 边缘节点</span>、<span class="text-white font-semibold">120+ 地市资源覆盖</span>，实现全覆盖、低时延、高效率三大核心特质。依托 SDN 互联与智能分布式调度，支持 4G/5G、宽带、多场景就近接入。
+            </p>
+
+            <div class="flex justify-center gap-2.5 flex-wrap">
+                <span class="text-xs text-gray-400 px-3 py-1.5 rounded-lg border" style="border-color: rgba(255,255,255,.08); background: rgba(255,255,255,.02);">云边协同</span>
+                <span class="text-xs text-gray-400 px-3 py-1.5 rounded-lg border" style="border-color: rgba(255,255,255,.08); background: rgba(255,255,255,.02);">云原生架构</span>
+                <span class="text-xs text-gray-400 px-3 py-1.5 rounded-lg border" style="border-color: rgba(255,255,255,.08); background: rgba(255,255,255,.02);">异构算力纳管</span>
+                <span class="text-xs text-gray-400 px-3 py-1.5 rounded-lg border" style="border-color: rgba(255,255,255,.08); background: rgba(255,255,255,.02);">智能调度</span>
+                <span class="text-xs text-gray-400 px-3 py-1.5 rounded-lg border" style="border-color: rgba(255,255,255,.08); background: rgba(255,255,255,.02);">跨域互联</span>
+                <span class="text-xs text-gray-400 px-3 py-1.5 rounded-lg border" style="border-color: rgba(255,255,255,.08); background: rgba(255,255,255,.02);">毫秒级时延</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ====== Products ====== -->
+<section id="products" class="relative py-32 px-6" style="background: #05070e;">
+    <div class="max-w-6xl mx-auto">
+        <div class="text-center mb-16 reveal">
+            <div class="sec-label mb-6">Products</div>
+            <h2 class="text-3xl md:text-4xl font-bold text-white mb-4 tracking-tight">算力云产品矩阵</h2>
+            <div class="accent-line mx-auto"></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="glass-card p-8 reveal" style="transition-delay: 0s;">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-6 text-base" style="background: rgba(59,140,255,.1); color: #5da8ff;">
+                    <i class="fa fa-cube"></i>
+                </div>
+                <h3 class="text-white font-semibold text-lg mb-4">IaaS 容器云</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">容器化按需秒级开通，开箱即用丰富公有镜像与私有镜像管理，OpenAPI 高效运维。适配弹性业务、轻量化 AI 推理与开发场景。</p>
+            </div>
+            <div class="glass-card p-8 reveal" style="transition-delay: .1s;">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-6 text-base" style="background: rgba(59,140,255,.1); color: #5da8ff;">
+                    <i class="fa fa-server"></i>
+                </div>
+                <h3 class="text-white font-semibold text-lg mb-4">IaaS 裸金属云</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">高性价比硬件选型，设备独占全权管控，底层资源无虚拟化损耗，适配长期稳定算力负载。满足企业自研架构、深度定制化部署需求。</p>
+            </div>
+            <div class="glass-card p-8 reveal" style="transition-delay: .2s;">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-6 text-base" style="background: rgba(59,140,255,.1); color: #5da8ff;">
+                    <i class="fa fa-cubes"></i>
+                </div>
+                <h3 class="text-white font-semibold text-lg mb-4">定制化专有算力集群</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">定制算力配置、网络架构、集群调度与监控体系，配套专有存储集群、算力弹性调度、全链路日志告警。适配超大模型训练、科研超算、政企专属智算场景。</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ====== Stats ====== -->
+<section class="relative py-32 px-6" style="background: #080b16;">
+    <div class="max-w-5xl mx-auto">
+        <div class="text-center mb-16 reveal">
+            <div class="sec-label mb-6">Platform Data</div>
+            <h2 class="text-3xl md:text-4xl font-bold text-white mb-4 tracking-tight">平台实力数据</h2>
+            <div class="accent-line mx-auto"></div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="glass-card p-6 text-center reveal" style="transition-delay: 0s;">
+                <div class="stat-num">30+</div>
+                <div class="text-xs text-gray-500 mt-2">覆盖省份</div>
+            </div>
+            <div class="glass-card p-6 text-center reveal" style="transition-delay: .05s;">
+                <div class="stat-num">350+</div>
+                <div class="text-xs text-gray-500 mt-2">边缘节点</div>
+            </div>
+            <div class="glass-card p-6 text-center reveal" style="transition-delay: .1s;">
+                <div class="stat-num">10+</div>
+                <div class="text-xs text-gray-500 mt-2">核心智算中心</div>
+            </div>
+            <div class="glass-card p-6 text-center reveal" style="transition-delay: .15s;">
+                <div class="stat-num">1000P+</div>
+                <div class="text-xs text-gray-500 mt-2">总算力规模</div>
+            </div>
+            <div class="glass-card p-6 text-center reveal" style="transition-delay: .2s;">
+                <div class="stat-num">500%</div>
+                <div class="text-xs text-gray-500 mt-2">近三年复合增速</div>
+            </div>
+            <div class="glass-card p-6 text-center reveal" style="transition-delay: .25s;">
+                <div class="stat-num">55%</div>
+                <div class="text-xs text-gray-500 mt-2">平均毛利率</div>
+            </div>
+            <div class="glass-card p-6 text-center reveal" style="transition-delay: .3s;">
+                <div class="stat-num">85%+</div>
+                <div class="text-xs text-gray-500 mt-2">用户复购率</div>
+            </div>
+            <div class="glass-card p-6 text-center reveal" style="transition-delay: .35s;">
+                <div class="stat-num">500万</div>
+                <div class="text-xs text-gray-500 mt-2">平均客单价</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ====== Partners ====== -->
+<section class="relative py-32 px-6" style="background: #05070e;">
+    <div class="max-w-4xl mx-auto">
+        <div class="text-center mb-16 reveal">
+            <div class="sec-label mb-6">Ecosystem</div>
+            <h2 class="text-3xl md:text-4xl font-bold text-white mb-4 tracking-tight">生态伙伴与行业客户</h2>
+            <div class="accent-line mx-auto"></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-12 reveal">
+            <div>
+                <h3 class="text-xs text-gray-500 mb-4 font-medium tracking-[.15em] uppercase">生态伙伴</h3>
+                <div class="flex flex-wrap gap-2.5">
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">无问芯穹</span>
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">硅基流动</span>
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">中科曙光</span>
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">浪潮</span>
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">各大运营商</span>
+                </div>
+            </div>
+            <div>
+                <h3 class="text-xs text-gray-500 mb-4 font-medium tracking-[.15em] uppercase">行业客户</h3>
+                <div class="flex flex-wrap gap-2.5">
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">银行证券</span>
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">保险金融</span>
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">能源电力</span>
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">军工科研</span>
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">互联网大厂</span>
+                    <span class="text-sm text-gray-300 px-4 py-2 rounded-lg border" style="border-color: rgba(255,255,255,.06); background: rgba(255,255,255,.02);">高校科研机构</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ====== CTA ====== -->
+<section class="relative py-36 px-6 text-center overflow-hidden" style="background: #080b16;">
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(59,140,255,.04) 0%, transparent 70%);"></div>
+    <div class="relative z-10 max-w-2xl mx-auto reveal">
+        <h2 class="text-3xl md:text-4xl font-bold text-white mb-6 tracking-tight">共建全域算力新基建</h2>
+        <p class="text-gray-400 mb-10 leading-relaxed">赋能千行百业 AI 智能化升级<br>开放算力合作、私有化部署、定制智算中心方案 · 企业专属客户经理一对一对接</p>
+        <a href="#" class="inline-flex items-center gap-2 px-9 py-4 rounded-xl text-sm font-medium text-white transition-all duration-300" style="background: linear-gradient(135deg, #3b8cff, #2d70e0); box-shadow: 0 4px 28px rgba(59,140,255,.3);">
+            立即咨询商务合作
+            <i class="fa fa-arrow-right text-xs"></i>
+        </a>
+    </div>
+</section>
+
+<!-- ====== Footer ====== -->
+<footer class="py-16 px-6" style="background: #05070e; border-top: 1px solid rgba(255,255,255,.05);">
+    <div class="max-w-6xl mx-auto">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-10 mb-12">
+            <div class="col-span-2 md:col-span-1">
+                <div class="flex items-center gap-2 mb-5">
+                    <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="16" cy="16" r="3.5" fill="white"/>
+                        <circle cx="16" cy="6" r="2" fill="rgba(255,255,255,.7)"/>
+                        <circle cx="16" cy="26" r="2" fill="rgba(255,255,255,.5)"/>
+                        <circle cx="6" cy="10" r="2" fill="rgba(255,255,255,.5)"/>
+                        <circle cx="26" cy="10" r="2" fill="rgba(255,255,255,.5)"/>
+                        <circle cx="6" cy="22" r="2" fill="rgba(255,255,255,.4)"/>
+                        <circle cx="26" cy="22" r="2" fill="rgba(255,255,255,.4)"/>
+                        <line x1="15" y1="12.8" x2="7" y2="10.5" stroke="rgba(255,255,255,.25)" stroke-width="0.6"/>
+                        <line x1="17" y1="12.8" x2="25" y2="10.5" stroke="rgba(255,255,255,.25)" stroke-width="0.6"/>
+                        <line x1="14" y1="19" x2="7" y2="21" stroke="rgba(255,255,255,.2)" stroke-width="0.6"/>
+                        <line x1="18" y1="19" x2="25" y2="21" stroke="rgba(255,255,255,.2)" stroke-width="0.6"/>
+                    </svg>
+                    <span class="text-white font-semibold text-sm">天开数智</span>
+                </div>
+                <p class="text-xs text-gray-500 leading-relaxed">分布式云服务商<br>地址：天津市南开区<br>邮箱：contact@tk-ai.com</p>
+            </div>
+            <div>
+                <h4 class="text-xs text-gray-400 font-medium mb-4 tracking-wide">产品中心</h4>
+                <div class="flex flex-col gap-2.5">
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">容器云</a>
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">裸金属云</a>
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">专有集群</a>
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">API 服务</a>
+                </div>
+            </div>
+            <div>
+                <h4 class="text-xs text-gray-400 font-medium mb-4 tracking-wide">开发者</h4>
+                <div class="flex flex-col gap-2.5">
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">文档中心</a>
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">API 参考</a>
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">帮助中心</a>
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">加入我们</a>
+                </div>
+            </div>
+            <div>
+                <h4 class="text-xs text-gray-400 font-medium mb-4 tracking-wide">法律</h4>
+                <div class="flex flex-col gap-2.5">
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">隐私政策</a>
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">用户协议</a>
+                    <a href="#" class="text-xs text-gray-500 hover:text-gray-300 transition-colors">ICP 备案</a>
+                </div>
+            </div>
+        </div>
+        <div class="pt-6 flex justify-between text-xs text-gray-600 flex-wrap gap-3" style="border-top: 1px solid rgba(255,255,255,.05);">
+            <span>&copy; 2024-2026 天开数智 版权所有</span>
+            <span>津ICP备XXXXXXXX号</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+// ====== Global Network Node Background ======
+(function() {
+    const canvas = document.getElementById('heroCanvas');
+    const ctx = canvas.getContext('2d');
+    let w, h;
+    const nodes = [];
+    const flows = [];
+    const NODE_COUNT = 65;
+    const FLOW_COUNT = 30;
+    const CONNECT_DIST = 180;
+    const HUB_COUNT = 8;
+
+    function resize() {
+        w = canvas.width  = window.innerWidth;
+        h = canvas.height = document.documentElement.scrollHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Nodes — denser on the right side for visual focus
+    for (let i = 0; i < NODE_COUNT; i++) {
+        const isHub = i < HUB_COUNT;
+        const xBias = Math.pow(Math.random(), .55);
+        nodes.push({
+            x: xBias * w * .9 + w * .05,
+            y: Math.random() * h * .9 + h * .05,
+            r: isHub ? Math.random() * 2 + 1.5 : Math.random() * 1.2 + .4,
+            hub: isHub,
+            vx: (Math.random() - .5) * .15,
+            vy: (Math.random() - .5) * .15,
+            phase: Math.random() * Math.PI * 2,
+        });
+    }
+
+    // Data flow particles that travel along node connections
+    for (let i = 0; i < FLOW_COUNT; i++) {
+        flows.push({
+            from: Math.floor(Math.random() * NODE_COUNT),
+            to: Math.floor(Math.random() * NODE_COUNT),
+            progress: Math.random(),
+            speed: Math.random() * .003 + .0015,
+            color: Math.random() < .35 ? 'cyan' : 'blue',
+        });
+    }
+
+    function connections() {
+        const c = [];
+        for (let i = 0; i < nodes.length; i++) {
+            for (let j = i + 1; j < nodes.length; j++) {
+                const dx = nodes[i].x - nodes[j].x;
+                const dy = nodes[i].y - nodes[j].y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < CONNECT_DIST) c.push({ i, j, dist });
+            }
+        }
+        return c;
+    }
+
+    function glowAt(x, y, r, colorRgb, a) {
+        for (let l = 3; l >= 0; l--) {
+            ctx.beginPath();
+            ctx.arc(x, y, r + l * 4, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${colorRgb},${a * .06 / (l + 1)})`;
+            ctx.fill();
+        }
+    }
+
+    let tick = 0;
+    function draw() {
+        tick++;
+        ctx.clearRect(0, 0, w, h);
+
+        // ---- Faint nebula washes ----
+        const ng1 = ctx.createRadialGradient(w * .75, h * .35, 0, w * .75, h * .35, w * .5);
+        ng1.addColorStop(0, 'rgba(30,60,130,.025)');
+        ng1.addColorStop(.5, 'rgba(20,40,100,.012)');
+        ng1.addColorStop(1, 'transparent');
+        ctx.fillStyle = ng1; ctx.fillRect(0, 0, w, h);
+
+        const ng2 = ctx.createRadialGradient(w * .55, h * .6, 0, w * .55, h * .6, w * .4);
+        ng2.addColorStop(0, 'rgba(60,120,180,.02)');
+        ng2.addColorStop(1, 'transparent');
+        ctx.fillStyle = ng2; ctx.fillRect(0, 0, w, h);
+
+        // Move nodes
+        for (const n of nodes) {
+            n.x += n.vx; n.y += n.vy;
+            if (n.x < 0) n.x = w; if (n.x > w) n.x = 0;
+            if (n.y < 0) n.y = h; if (n.y > h) n.y = 0;
+        }
+
+        const conns = connections();
+
+        // ---- Connection lines ----
+        for (const { i, j, dist } of conns) {
+            const a = (1 - dist / CONNECT_DIST) * .12;
+            const hub = nodes[i].hub || nodes[j].hub;
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            if (hub) {
+                const g = ctx.createLinearGradient(nodes[i].x, nodes[i].y, nodes[j].x, nodes[j].y);
+                g.addColorStop(0, `rgba(59,140,255,${a * 1.5})`);
+                g.addColorStop(1, `rgba(125,216,255,${a * 1.5})`);
+                ctx.strokeStyle = g; ctx.lineWidth = .5;
+            } else {
+                ctx.strokeStyle = `rgba(59,140,255,${a * .6})`;
+                ctx.lineWidth = .3;
+            }
+            ctx.stroke();
+        }
+
+        // ---- Flowing data particles ----
+        for (const f of flows) {
+            f.progress += f.speed;
+            if (f.progress > 1) { f.progress = 0; f.from = Math.floor(Math.random() * NODE_COUNT); f.to = Math.floor(Math.random() * NODE_COUNT); }
+            const a = nodes[f.from], b = nodes[f.to];
+            const fx = a.x + (b.x - a.x) * f.progress;
+            const fy = a.y + (b.y - a.y) * f.progress;
+            const rgb = f.color === 'cyan' ? '125,216,255' : '59,140,255';
+            ctx.beginPath(); ctx.arc(fx, fy, .8, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${rgb},.55)`; ctx.fill();
+            ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${rgb},.07)`; ctx.fill();
+        }
+
+        // ---- Nodes ----
+        for (const n of nodes) {
+            if (n.hub) {
+                glowAt(n.x, n.y, n.r + .5, '125,216,255', .5);
+                ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(180,220,255,.85)'; ctx.fill();
+            } else {
+                ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(90,150,220,.3)'; ctx.fill();
+            }
+        }
+
+        requestAnimationFrame(draw);
+    }
+    draw();
+
+    window.addEventListener('mousemove', e => {
+        for (const n of nodes) {
+            if (!n.hub) continue;
+            const dx = e.clientX - n.x, dy = e.clientY - n.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 200 && dist > 1) { n.vx += (dx / dist) * .008; n.vy += (dy / dist) * .008; }
+        }
+    });
+})();
+
+// ====== Scroll reveal ======
+(function() {
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: .15, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+})();
+
+// ====== Navbar scroll effect ======
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+    navbar.style.background = window.scrollY > 10
+        ? 'rgba(6,7,12,.92)'
+        : 'rgba(6,7,12,.8)';
+});
+
+// ====== Mobile menu ======
+document.getElementById('menuBtn').addEventListener('click', () => {
+    document.getElementById('mobileMenu').classList.toggle('hidden');
+});
+document.querySelectorAll('#mobileMenu a').forEach(link => {
+    link.addEventListener('click', () => document.getElementById('mobileMenu').classList.add('hidden'));
+});
+</script>
+</body>
+</html>
